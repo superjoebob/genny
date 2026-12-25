@@ -117,7 +117,7 @@ void UISampleRangeSlider::reconnect()
 void UISampleRangeSlider::setVisible(bool visible)
 {
 	_slider->setVisible(visible);
-	__super::setVisible(visible);
+	CControl::setVisible(visible);
 
 	if(visible)
 		reconnect();

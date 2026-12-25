@@ -67,9 +67,9 @@ struct GennyData
 
 	long readLong()
 	{
-		long dat = *((long*)&data[dataPos]);
+		int dat = *((int*)&data[dataPos]);
 		dataPos += 8;
-		return dat;
+		return (long)dat;
 	}
 
 	double readDouble()
@@ -151,14 +151,15 @@ struct GennyData
 		if (size - dataPos < 8)
 			resize(size + 8);
 
-		data[dataPos] = ((char*)&b)[0];
-		data[dataPos + 1] = ((char*)&b)[1];
-		data[dataPos + 2] = ((char*)&b)[2];
-		data[dataPos + 3] = ((char*)&b)[3];
-		data[dataPos + 4] = ((char*)&b)[4];
-		data[dataPos + 5] = ((char*)&b)[5];
-		data[dataPos + 6] = ((char*)&b)[6];
-		data[dataPos + 7] = ((char*)&b)[7];
+		int v = (int)b;
+		data[dataPos] = ((char*)&v)[0];
+		data[dataPos + 1] = ((char*)&v)[1];
+		data[dataPos + 2] = ((char*)&v)[2];
+		data[dataPos + 3] = ((char*)&v)[3];
+		data[dataPos + 4] = 0;
+		data[dataPos + 5] = 0;
+		data[dataPos + 6] = 0;
+		data[dataPos + 7] = 0;
 
 		dataPos += 8;
 	}

@@ -6,7 +6,7 @@
 #include "UIImage.h"
 #include "UIPresetsPanel.h"
 #include "GennyLoaders.h"
-#include "lib/platform/win32/win32frame.h"
+#include "GennyUi.h"
 
 //Constructor stuff
 //======================================================================================
@@ -84,40 +84,6 @@ bool UIPresetElement::onWheel (const CPoint& where, const CMouseWheelAxis& axis,
 	return true;
 }
 
-GennyPatch* editingPatchName = nullptr;
-char szItemName[80];
-BOOL CALLBACK RenameItemProc(HWND hwndDlg,
-	UINT message,
-	WPARAM wParam,
-	LPARAM lParam)
-{
-	if (editingPatchName == nullptr)
-		return TRUE;
-
-	switch (message)
-	{
-	case WM_INITDIALOG:
-		SetDlgItemTextA(hwndDlg, IDC_EDIT1, editingPatchName->Name.c_str());
-		return TRUE;
-
-	case WM_COMMAND:
-		switch (LOWORD(wParam))
-		{
-		case IDOK:
-			if (!GetDlgItemTextA(hwndDlg, IDC_EDIT1, szItemName, 80))
-				*szItemName = 0;
-			else
-				editingPatchName->Name = szItemName;
-
-			// Fall through. 
-		case IDCANCEL:
-			EndDialog(hwndDlg, wParam);
-			return TRUE;
-		}
-	}
-	return FALSE;
-}
-
 CMouseEventResult UIPresetElement::onMouseDown (CPoint& where, const CButtonState& buttons)
 {
 	if(buttons.isRightButton())
@@ -138,18 +104,13 @@ CMouseEventResult UIPresetElement::onMouseDown (CPoint& where, const CButtonStat
 
 			//b->PlugHost->Dispatcher(b->HostTag, FHD_SetNewColor, 0, 5);
 #else
-			LPWSTR str = MAKEINTRESOURCEW(IDD_DIALOG1);
-
-			MEMORY_BASIC_INFORMATION mbi;
-			static int dummyVariable;
-			VirtualQuery(&dummyVariable, &mbi, sizeof(mbi));
-			HMODULE hMod = (HMODULE)mbi.AllocationBase;
-
-			Win32Frame* winFrame = (Win32Frame*)_interface->getFrame()->getPlatformFrame();
-
-			editingPatchName = getPatchLink();
-			if (DialogBoxW(hMod, str, winFrame->getPlatformWindow(), (DLGPROC)RenameItemProc) == IDOK)
+			bool ok = false;
+			std::string name = GennyUi::promptText("Rename Preset", getPatchLink()->Name, ok);
+			if (ok)
+			{
+				getPatchLink()->Name = name;
 				_owner->getOwner()->reconnect();
+			}
 #endif
 			return CMouseEventResult::kMouseEventHandled;
 		}

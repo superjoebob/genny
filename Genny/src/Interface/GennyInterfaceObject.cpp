@@ -3,7 +3,7 @@
 #include "IndexBaron.h"
 #include "GennyVST.h"
 #include "Genny2612.h"
-#include "lib/platform/win32/win32frame.h"
+#include "GennyUi.h"
 #include "../resource.h"
 
 GennyInterfaceObject::GennyInterfaceObject(GennyInterfaceObject* parent)
@@ -30,16 +30,6 @@ GennyInterfaceObject::GennyInterfaceObject(GennyInterfaceObject* parent)
 
 GennyInterfaceObject::~GennyInterfaceObject(void)
 {
-	if (ContextMenu != nullptr)
-	{
-		// destroy our popup menu and all subitems
-		int count = GetMenuItemCount((HMENU)ContextMenu);
-		while (count > 0) {
-			DeleteMenu((HMENU)ContextMenu, count - 1, MF_BYPOSITION);
-			count--;
-		}
-		DestroyMenu((HMENU)ContextMenu);
-	}
 }
 
 GennyPatch* GennyInterfaceObject::getPatch(int index)
@@ -76,48 +66,14 @@ int GennyInterfaceObject::getInstrumentIndex(int index)
 
 GennyInterfaceObject* editingObject;
 int editingValue;
-char editingValueString[80];
-BOOL CALLBACK TypeValueProc(HWND hwndDlg,
-	UINT message,
-	WPARAM wParam,
-	LPARAM lParam)
-{
-	switch (message)
-	{
-	case WM_INITDIALOG:
-
-		itoa(editingValue, editingValueString, 10);
-		SetDlgItemTextA(hwndDlg, IDC_EDIT1, editingValueString);
-		return TRUE;
-
-	case WM_COMMAND:
-		switch (LOWORD(wParam))
-		{
-		case IDOK:
-			if (!GetDlgItemTextA(hwndDlg, IDC_EDIT1, editingValueString, 80))
-				*editingValueString = 0;
-
-			// Fall through. 
-		case IDCANCEL:
-			EndDialog(hwndDlg, wParam);
-			return TRUE;
-		}
-	}
-	return FALSE;
-}
-
-
 int copiedValue = -1;
+
 void GennyInterfaceObject::onMouseUpContext(int tag)
 {
 	VSTBase* b = getVst()->getBase();
-
-	Win32Frame* winFrame = (Win32Frame*)_interface->getFrame()->getPlatformFrame();
-	CPoint mousePos, globalPos;
-	winFrame->getCurrentMousePosition(mousePos);
-	winFrame->getGlobalPosition(globalPos);
-	mousePos = mousePos + globalPos;
-
+	CFrame* frame = _interface ? _interface->getFrame() : nullptr;
+	if (frame == nullptr)
+		return;
 
 	GennyPatch* patch0 = static_cast<GennyPatch*>(getVst()->getPatch(0));
 	int numParams = GennyPatch::getNumParameters();
@@ -125,62 +81,43 @@ void GennyInterfaceObject::onMouseUpContext(int tag)
 
 	int paramTag = (numParams * patchNum) + tag;
 	if (GennyExtParam::isExtParam(tag))
-	{
-		//int originalParamsEnd = numParams * getVst()->getNumPatches();
-		//int extParamIndex = kExtParamsStart - tag;
 		paramTag = tag;
-	}
-
-
 
 	int learnedInstrumentParamIndex = paramTag;
 	IBIndex* idx = getVst()->getCore()->getIndexBaron()->getIndex(tag);
 	if (idx != nullptr && idx->global)
 		paramTag = tag;
 
-	if (ContextMenu == nullptr)
-		ContextMenu = CreatePopupMenu();
-
-	int count = GetMenuItemCount((HMENU)ContextMenu);
-	while (count > 0) {
-		DeleteMenu((HMENU)ContextMenu, count - 1, MF_BYPOSITION);
-		count--;
-	}
-
-	unsigned int flags = MF_STRING;
+	std::vector<GennyUi::MenuEntry> entries;
 
 	char nameBuffer[64];
 	memset(nameBuffer, 0, 64);
 	getVst()->getParameterName(tag, nameBuffer);
 	if (strlen(nameBuffer) > 0)
 	{
-		AppendMenuA((HMENU)ContextMenu, flags | MF_DISABLED, 1, (std::string("-") + std::string(nameBuffer) + std::string("-")).c_str());
-		AppendMenuA((HMENU)ContextMenu, MF_SEPARATOR, 0, NULL);
+		entries.push_back(GennyUi::MenuEntry(1, std::string("-") + std::string(nameBuffer) + std::string("-"), true));
+		entries.push_back(GennyUi::MenuEntry::separatorEntry());
 	}
 
 #if BUILD_VST
-	AppendMenuA((HMENU)ContextMenu, flags, 1, "MIDI Learn...");
-	AppendMenuA((HMENU)ContextMenu, flags, 2, "MIDI Forget");
-	AppendMenuA((HMENU)ContextMenu, MF_SEPARATOR, 0, NULL);
-	AppendMenuA((HMENU)ContextMenu, flags, 3, "Type Value...");
-	AppendMenuA((HMENU)ContextMenu, flags, 4, "Copy Value");
+	entries.push_back(GennyUi::MenuEntry(1, "MIDI Learn..."));
+	entries.push_back(GennyUi::MenuEntry(2, "MIDI Forget"));
+	entries.push_back(GennyUi::MenuEntry::separatorEntry());
+	entries.push_back(GennyUi::MenuEntry(3, "Type Value..."));
+	entries.push_back(GennyUi::MenuEntry(4, "Copy Value"));
 
 	if (copiedValue >= 0)
-		AppendMenuA((HMENU)ContextMenu, flags, 5, "Paste Value");
+		entries.push_back(GennyUi::MenuEntry(5, "Paste Value"));
 #else
-	b->AdjustParamPopup((HMENU)ContextMenu, learnedInstrumentParamIndex, 0, DefaultMenuID);
-	AppendMenuA((HMENU)ContextMenu, MF_SEPARATOR, 0, NULL);
-	AppendMenuA((HMENU)ContextMenu, flags, 3, "Type in value (Integer)...");
-
+	entries.push_back(GennyUi::MenuEntry(3, "Type in value (Integer)..."));
 	if(getVst()->noteControlIsAssigned(0, paramTag))
-		AppendMenuA((HMENU)ContextMenu, flags, 6, "Unlink from Note control 1");
+		entries.push_back(GennyUi::MenuEntry(6, "Unlink from Note control 1"));
 	else
-		AppendMenuA((HMENU)ContextMenu, flags, 6, "Link to Note control 1");
-
+		entries.push_back(GennyUi::MenuEntry(6, "Link to Note control 1"));
 	if (getVst()->noteControlIsAssigned(1, paramTag))
-		AppendMenuA((HMENU)ContextMenu, flags, 7, "Unlink from Note control 2");
+		entries.push_back(GennyUi::MenuEntry(7, "Unlink from Note control 2"));
 	else
-		AppendMenuA((HMENU)ContextMenu, flags, 7, "Link to Note control 2");
+		entries.push_back(GennyUi::MenuEntry(7, "Link to Note control 2"));
 #endif
 
 	int maxVal = 0;
@@ -204,8 +141,31 @@ void GennyInterfaceObject::onMouseUpContext(int tag)
 			maxVal = YM2612Param_getRange(((IBYMParam*)idx)->getParameter());
 	}
 
-	BOOL r = TrackPopupMenu((HMENU)ContextMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, mousePos.x, mousePos.y, 0, winFrame->getPlatformWindow(), NULL);
-	if (r < 500)
+	auto applyValue = [this, idx, extParam, maxVal](int val)
+	{
+		if (val < 0)
+			val = 0;
+		if (val > maxVal && maxVal != 0)
+			val = maxVal;
+
+		if (extParam != nullptr)
+		{
+			getInterface()->valueChangedExt(extParam, (float)val);
+			getInterface()->reconnect();
+		}
+		else
+		{
+			getVst()->getCurrentPatch()->setFromBaron(idx, val);
+			getInterface()->reconnect();
+			for (int i = 0; i < 6; i++)
+			{
+				if (getVst()->getCore()->getChannelPatch(i) == getVst()->getCurrentPatch())
+					getVst()->getCore()->setFromBaron(idx, i, val);
+			}
+		}
+	};
+
+	GennyUi::showContextMenu(frame, entries, [this, b, tag, paramTag, idx, extParam, applyValue](int r)
 	{
 		if (r == 1)
 		{
@@ -219,53 +179,21 @@ void GennyInterfaceObject::onMouseUpContext(int tag)
 		}
 		else if (r == 3)
 		{
-			LPWSTR str = MAKEINTRESOURCEW(IDD_DIALOG2);
-
-			MEMORY_BASIC_INFORMATION mbi;
-			static int dummyVariable;
-			VirtualQuery(&dummyVariable, &mbi, sizeof(mbi));
-			HMODULE hMod = (HMODULE)mbi.AllocationBase;
-
-			Win32Frame* winFrame = (Win32Frame*)_interface->getFrame()->getPlatformFrame();
-
-
-
-			editingObject = this;
-
 			if (extParam != nullptr)
 				editingValue = (int)extParam->get();
-			else
+			else if (idx != nullptr)
 				editingValue = (int)getVst()->getCurrentPatch()->getFromBaron(idx);
 
-			if (DialogBoxW(hMod, str, winFrame->getPlatformWindow(), (DLGPROC)TypeValueProc) == IDOK)
+			bool ok = false;
+			std::string text = GennyUi::promptText("Type Value", std::to_string(editingValue), ok);
+			if (ok)
 			{
 				try
 				{
-					int val = atoi(editingValueString);
-					if (val < 0)
-						val = 0;
-					if (val > maxVal && maxVal != 0)
-						val = maxVal;
-
-					if (extParam != nullptr)
-					{
-						getInterface()->valueChangedExt(extParam, (float)val);
-						getInterface()->reconnect();
-					}
-					else
-					{
-						getVst()->getCurrentPatch()->setFromBaron(idx, val);
-						getInterface()->reconnect();
-						for (int i = 0; i < 6; i++)
-						{
-							if (getVst()->getCore()->getChannelPatch(i) == getVst()->getCurrentPatch())
-								getVst()->getCore()->setFromBaron(idx, i, val);
-						}
-					}
+					applyValue(atoi(text.c_str()));
 				}
 				catch (const std::exception& e)
 				{
-
 				}
 			}
 		}
@@ -273,60 +201,34 @@ void GennyInterfaceObject::onMouseUpContext(int tag)
 		{
 			if (extParam != nullptr)
 				copiedValue = extParam->get();
-			else
+			else if (idx != nullptr)
 				copiedValue = (int)getVst()->getCurrentPatch()->getFromBaron(idx);
 		}
 		else if (r == 5)
 		{
-			int val = copiedValue;
-			if (val < 0)
-				val = 0;
-			if (val > maxVal && maxVal != 0)
-				val = maxVal;
-
-			if (extParam != nullptr)
-			{
-				getInterface()->valueChangedExt(extParam, (float)val);
-				getInterface()->reconnect();
-			}
-			else
-			{
-				getVst()->getCurrentPatch()->setFromBaron(idx, val);
-				getInterface()->reconnect();
-
-				for (int i = 0; i < 6; i++)
-				{
-					if (getVst()->getCore()->getChannelPatch(i) == getVst()->getCurrentPatch())
-						getVst()->getCore()->setFromBaron(idx, i, val);
-				}
-			}
+			if (copiedValue >= 0)
+				applyValue(copiedValue);
 		}
 #if !BUILD_VST
-		else if (r == 6) //link to note control 1
+		else if (r == 6)
 		{
 			if(getVst()->noteControlIsAssigned(0, paramTag))
 				getVst()->unassignNoteControl(0, paramTag);
 			else
 				getVst()->assignNoteControl(0, paramTag);
 		}
-		else if (r == 7) //link to note control 2
+		else if (r == 7)
 		{
-		if (getVst()->noteControlIsAssigned(1, paramTag))
-			getVst()->unassignNoteControl(1, paramTag);
-		else
-			getVst()->assignNoteControl(1, paramTag);
+			if (getVst()->noteControlIsAssigned(1, paramTag))
+				getVst()->unassignNoteControl(1, paramTag);
+			else
+				getVst()->assignNoteControl(1, paramTag);
 		}
 #endif
-	}
-#if !BUILD_VST
-	else if(r != DefaultMenuID)
-		b->PlugHost->Dispatcher(b->HostTag, FHD_ParamMenu, paramTag, r - DefaultMenuID);
-#endif
-
+	});
 }
 
 void GennyInterfaceObject::onMouseDownContext(int tag)
 {
 
 }
-

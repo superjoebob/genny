@@ -3,6 +3,7 @@
 // distribution and at http://github.com/steinbergmedia/vstgui/LICENSE
 
 #pragma once
+#include <limits>
 
 #include "vstguibase.h"
 #include <functional>

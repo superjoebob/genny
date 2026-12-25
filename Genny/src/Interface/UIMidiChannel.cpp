@@ -30,7 +30,7 @@ CMouseEventResult UIMidiChannel::onMouseUp(CPoint& where, const CButtonState& bu
 	}
 	else
 	{
-		return __super::onMouseUp(where, buttons);
+		return CControl::onMouseUp(where, buttons);
 	}
 }
 
@@ -39,7 +39,7 @@ CMouseEventResult UIMidiChannel::onMouseMoved(CPoint& where, const CButtonState&
 	if (buttons.isRightButton())
 		return kMouseEventHandled;
 
-	return __super::onMouseMoved(where, buttons);
+	return CControl::onMouseMoved(where, buttons);
 }
 
 CMouseEventResult UIMidiChannel::onMouseDown(CPoint& where, const CButtonState& buttons)
@@ -47,19 +47,19 @@ CMouseEventResult UIMidiChannel::onMouseDown(CPoint& where, const CButtonState& 
 	if (buttons.isRightButton())
 		return kMouseEventHandled;
 	else
-		return __super::onMouseDown(where, buttons);
+		return CControl::onMouseDown(where, buttons);
 }
 
 CMouseEventResult UIMidiChannel::onMouseEntered(CPoint& where, const CButtonState& buttons)
 {
 	getInterface()->hoverControl(this);
-	return __super::onMouseEntered(where, buttons);
+	return CControl::onMouseEntered(where, buttons);
 }
 
 CMouseEventResult UIMidiChannel::onMouseExited(CPoint& where, const CButtonState& buttons)
 {
 	getInterface()->unhoverControl(this);
-	return __super::onMouseExited(where, buttons);
+	return CControl::onMouseExited(where, buttons);
 }
 
 bool UIMidiChannel::attached (CView* parent)
@@ -164,7 +164,7 @@ void UIMidiChannel::reconnect()
 
 void UIMidiChannel::setVisible(bool visible)
 {
-	__super::setVisible(visible);
+	CControl::setVisible(visible);
 	_midiLabel->setVisible(visible);
 	_upArrow->setVisible(visible);
 	_downArrow->setVisible(visible);

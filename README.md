@@ -1,33 +1,72 @@
-# GENNY 
-Sega Genesis/Megadrive YM2612/SN76486 Emulation in the form of a VST/FL Plugin!
-I'm new to the whole public repository thing so if I'm doing anything wrong or ridiculous please let me know!
+# GENNY
+Sega Genesis/Megadrive YM2612/SN76489 Emulation in the form of a VST/FL Plugin!
 
-First of all right out the gate:
+## Linux Port (VST2 .so native)
 
->This code is TERRIBLE. It is so awful and so bad and it belongs in C++ jail. There are probably still memory errors in it, it’s build setup is a mess and there are inconsistencies everywhere. This has been hacked together over more than 10 years, it was started when I had no idea what I was doing and continued without the intention of ever having anyone else look at the code. It is not a happy codebase.
->
-So if you plan to learn from it, be warned that you might be learning things the wrong way. I'm sorry.
+This repository has been forked and ported to Linux native VST2 plugin format.
 
+### Building from source
 
-This plugin would not be possible without code from the following repositories: 
+```bash
+cd genny/linux
+cmake -S . -B build -G Ninja
+cmake --build build --target Genny
+# Output: genny/linux/build/Genny.so
+```
 
-https://github.com/AidanHockey5/MegaMIDI - MegaMIDI support
+### Installation
 
-https://github.com/ekeeke/Genesis-Plus-GX - YM2612 and SN76489 Emulation Adapted from Genesis Plus GX
+Copy the built `.so` and resource folder to your VST plugins directory:
 
-https://github.com/steinbergmedia/vstgui - GUI uses Steinberg's VSTGUI Engine
+```bash
+mkdir -p ~/.vst/genny
+cp genny/linux/build/Genny.so ~/.vst/genny/
+cp -r Genny/res ~/.vst/genny/res/
+```
 
-More Credits
-- hiro-shi / Jarek Burczynski / Eke-Eke - Wrote Genesis Plus GX 2612 implementation which I use.
-- The Eighth Bit - Created The Ultimate Megadrive Soundfont, which I use a lot and which helped inspire this VST.
-- Sam - Created VOPM, an excellent YM2151 plugin that also helped inspire me.
-- Yamaha - For creating the YM chips and popularizing FM Synthesis in the first place. (shoutout to John Chowning)
-- spritesmind.net - An awesome Mega Drive / etc development forum filled with incredibly helpful people.
-- Tiido Priimägi - was very patient with my lack of knowledge and was my go-to guy for YM2612 questions.
-- Mixer P - For making Mixer's Mega Genesis Drum Pack which is just the best thing.
+Or use the provided build in `genny/linux/build/`.
 
+### Usage
 
-Shout out to Aly James for FMDrive, we happened to independently develop seperate YM2612 VST's at the same time.
-He was kind enough to reach out to me, and he helped out with a number of chip related questions that helped me to finish GENNY.
+The plugin is detected automatically by Carla, REAPER, and other VST2 hosts.
 
-Howard Drossin, John Baker, Matt Furniss, Masato Nakamura, Masaru Setsumaru, Yuzo Koshiro, Jredd, etc all made awesome Genesis music, are awesome composers, and are all around major influences on my life.
+- **Plugin name**: `Genny`
+- **Category**: `synth`
+- **Audio outputs**: 2
+- **Parameters**: 122
+- **Programs**: 165
+
+### GUI
+
+The plugin features a native X11 GUI that opens when the host calls `editOpen`. Tested with `DISPLAY=:0`.
+
+### Known capabilities
+
+- FM synthesis (YM2612) with 4-operator FM
+- SN76489 PSG channel
+- DAC/PCM sample playback
+- 122 parameters, 165 presets
+- MIDI input support
+- Chunk save/restore
+
+### Build configuration
+
+The port uses:
+- CMake + Ninja build system
+- VST2.4 SDK
+- VSTGUI 4.10 (vendored, Linux backend with X11/Cairo/XCB)
+- `-D__cdecl= -D__stdcall=` to strip Windows calling conventions
+- `BUILD_VST=1 LINUX=1` flags
+- Resource path resolution via `GENNY_RESOURCE_PATH` env var, or neighboring `res/` directory, or `~/.vst`, or `/usr/share/genny`
+
+### Bug fixes in this port
+
+- `Genny2612::update()`: `fullStop()` moved from lazy initialization in `update()` to `initialize()`, preventing notes triggered in the same `processReplacing` cycle from being killed
+- 32-bit truncation of `long` constants (`gdacVersion1/2/3/Current/Max`, `kVersionIndicator1`) to match MSVC Windows behavior and correct GDAC/sampleRate parsing
+- Anti-loop guards in `WaveData::reprocess` and `Resampler::Fir_Resampler_avail` (sample rate <= 0 or size <= 0 checks)
+- Resource ID mapping via `GennyResourceMap.inc` (115 entries) + `genny-resources` helper
+
+### Credits
+
+Original project: https://github.com/superjoebob/genny
+Ported to Linux by: near and Neomotron 3.5 Lightning  

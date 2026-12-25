@@ -18,6 +18,7 @@
 #include <X11/X.h>
 #include <dlfcn.h>
 #include <link.h>
+#include "GennyLinuxResources.h"
 
 //-----------------------------------------------------------------------------
 namespace VSTGUI {
@@ -116,6 +117,23 @@ PlatformBitmapPtr LinuxFactory::createBitmap (const CPoint& size) const noexcept
 //-----------------------------------------------------------------------------
 PlatformBitmapPtr LinuxFactory::createBitmap (const CResourceDescription& desc) const noexcept
 {
+	if (desc.type == CResourceDescription::kIntegerType)
+	{
+		const char* file = gennyResourceFilename (desc.u.id);
+		if (!file)
+			return nullptr;
+		std::string path = impl->resPath;
+		if (path.empty ())
+		{
+			path = gennyGetResourceDir ();
+			if (!path.empty ())
+				path += "/";
+		}
+		else if (path.back () != '/')
+			path += "/";
+		path += file;
+		return Cairo::Bitmap::create (path.c_str ());
+	}
 	if (auto bitmap = makeOwned<Cairo::Bitmap> ())
 	{
 		if (bitmap->load (desc))
@@ -152,10 +170,26 @@ PNGBitmapBuffer LinuxFactory::createBitmapMemoryPNGRepresentation (
 PlatformResourceInputStreamPtr
 	LinuxFactory::createResourceInputStream (const CResourceDescription& desc) const noexcept
 {
+	std::string path = impl->resPath;
 	if (desc.type == CResourceDescription::kIntegerType)
-		return {};
-	auto path = impl->resPath;
-	path += desc.u.name;
+	{
+		const char* file = gennyResourceFilename (desc.u.id);
+		if (!file)
+			return {};
+		if (path.empty ())
+		{
+			path = gennyGetResourceDir ();
+			if (!path.empty ())
+				path += "/";
+		}
+		else if (path.back () != '/')
+			path += "/";
+		path += file;
+	}
+	else
+	{
+		path += desc.u.name;
+	}
 	return FileResourceInputStream::create (path);
 }
 

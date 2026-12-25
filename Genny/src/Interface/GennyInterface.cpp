@@ -11,6 +11,8 @@
 #include "UIContextMenu.h"
 #include "UIPESelectedInstrument.h"
 #include "UIInstrumentsPanel.h"
+#include "GennyUi.h"
+#include "lib/platform/platform_x11.h"
 
 #include <sstream>
 #include <string>
@@ -133,6 +135,8 @@ GennyInterface::GennyInterface(void* effect, GennyVST* owner)
 	_channels[9] = 0;
 
 	hInstance = 0;
+	_uiTimerId = 0;
+	_uiRetained = false;
 }
 
 GennyInterface::~GennyInterface(void)
@@ -154,78 +158,119 @@ bool GennyInterface::open(void* ptr)
 	PluginGUIEditor::open(ptr); 
 #endif
 
-	_owner->_mutex.lock();
-	_owner->_midiUIUpdates.clear();
-	_owner->_mutex.unlock();
-
-	hInstance = (HWND)ptr;
-
-	CRect size (0, 0, 954, 602);
-	 
-
-
-	//VSTFrame* f = new VSTFrame (size, ptr, this);
-	CFrame* f = new CFrame (size, this);
-	//f->SetOwner(this); 
-	f->setBackgroundColor (kWhiteCColor);
-	f->open(ptr);
-
 	rect.top=0;
 	rect.left=0;
 	rect.right=954; 
 	rect.bottom= 602;
 
+	_owner->_mutex.lock();
+	_owner->_midiUIUpdates.clear();
+	_owner->_mutex.unlock();
+
+	GennyUi::retainUi();
+	_uiRetained = true;
+
+	bool result = false;
+	GennyUi::postToUiAndWait([this, ptr, &result] ()
+	{
+		hInstance = ptr;
+
+		CRect size (0, 0, 954, 602);
+		CFrame* f = new CFrame (size, this);
+		f->setBackgroundColor (kWhiteCColor);
+
+		VSTGUI::X11::FrameConfig config;
+		config.runLoop = GennyUi::getRunLoop ();
+		if (!f->open(ptr, VSTGUI::PlatformType::kX11EmbedWindowID, &config))
+		{
+			f->forget ();
+			hInstance = 0;
+			result = false;
+			return;
+		}
+
 #ifdef BUILD_VST
-	UIBitmap back(PNG_VSTBACK);
+		UIBitmap back(PNG_VSTBACK);
 #else
-	UIBitmap back(IDB_PNG51);
+		UIBitmap back(IDB_PNG51);
 #endif
 
-	CView* view = new CView( CRect( 0, 0, back.getWidth(), 602 ) );
-	view->setBackground (back);
-	f->addView(view);
-	frame = f;
-	frame->mouseUpEventListener = this;
+		CView* view = new CView( CRect( 0, 0, back.getWidth(), 602 ) );
+		view->setBackground (back);
+		f->addView(view);
+		frame = f;
+		frame->mouseUpEventListener = this;
 
+		_interface = this;
+		_vst = getVSTOwner();
 
-	_interface = this;
-	_vst = getVSTOwner();
+		_instrumentUI = new UIInstrument(this);
+		_instrumentUI->initialize();
 
-	_instrumentUI = new UIInstrument(this);
-	_instrumentUI->initialize();
-	
-	_patchEditor = new UIPresetsAndInstrumentsPanel(CRect(416, 96, 416 + 426, 96 + 186), this);
+		_patchEditor = new UIPresetsAndInstrumentsPanel(CRect(416, 96, 416 + 426, 96 + 186), this);
 
-	_patchEditor->addConfirmDialog();
-	setKnobMode(kLinearMode);
+		_patchEditor->addConfirmDialog();
+		setKnobMode(kLinearMode);
 
-	if (_owner->_versionTooOld)
-		f->addView(new UIImage(CRect(0, 0, 954, 602), IDB_PNG53));
+		if (_owner->_versionTooOld)
+			f->addView(new UIImage(CRect(0, 0, 954, 602), IDB_PNG53));
 
+		_uiTimerId = GennyUi::addUiTimer(16, [this] () { idleOnUiThread(); });
+		result = true;
+	});
 
-	return true;
+	if (!result)
+	{
+		_uiRetained = false;
+		GennyUi::releaseUi();
+	}
+	return result;
 }
 
 void GennyInterface::close()
-{	
-	if (frame != nullptr)
-		frame->close();
-
-
-	EditorBaseClass::close();
-
-	frame = nullptr;
-
-	delete _instrumentUI;
-	_instrumentUI = nullptr;
-	_patchEditor = nullptr;
-	hInstance = 0;
-
+{
+	if (_uiRetained)
+	{
+		GennyUi::postToUiAndWait([this] ()
+		{
+			if (_uiTimerId != 0)
+			{
+				GennyUi::removeUiTimer(_uiTimerId);
+				_uiTimerId = 0;
+			}
+			if (frame != nullptr)
+			{
+				frame->close();
+				frame = nullptr;
+			}
+			delete _instrumentUI;
+			_instrumentUI = nullptr;
+			_patchEditor = nullptr;
+			_prevHoverControl = nullptr;
+			hInstance = 0;
+		});
+		EditorBaseClass::close();
+		_uiRetained = false;
+		GennyUi::releaseUi();
+	}
+	else
+	{
+		EditorBaseClass::close();
+		frame = nullptr;
+		_instrumentUI = nullptr;
+		_patchEditor = nullptr;
+		_prevHoverControl = nullptr;
+		hInstance = 0;
+	}
 }
 
 void GennyInterface::setInstrumentPreset(int index)
 {
-	_patchEditor->setInstrumentPreset(index);
+	GennyUi::runOnUi([this, index] ()
+	{
+		if (_patchEditor != nullptr)
+			_patchEditor->setInstrumentPreset(index);
+	});
 }
 
 void GennyInterface::midiLearn(GennyInt32 index)
@@ -424,6 +469,10 @@ void GennyInterface::setChannelState(int channel, bool on)
 }
 
 void GennyInterface::idle()
+{
+}
+
+void GennyInterface::idleOnUiThread()
 {
 	while(_lock){}
 	_lock = true;
@@ -1015,11 +1064,11 @@ void GennyInterface::processFile(std::string fileName, int patchIndex, FileType 
 		char* buff = new char[8192];
 		char* keyBuffer = new char[256];
 		std::string readString = "Exact Tuning";
-		int read = GetPrivateProfileStringA(readString.c_str(), nullptr, "", buff, 8192, fileName.c_str());
+		int read = GennyUi::getPrivateProfileString(readString.c_str(), nullptr, "", buff, 8192, fileName.c_str());
 		if (read <= 0)
 		{
 			readString = "Tuning";
-			read = GetPrivateProfileStringA(readString.c_str(), nullptr, "", buff, 8192, fileName.c_str());
+			read = GennyUi::getPrivateProfileString(readString.c_str(), nullptr, "", buff, 8192, fileName.c_str());
 		}
 
 		double* frequencyTable = new double[129];
@@ -1029,7 +1078,7 @@ void GennyInterface::processFile(std::string fileName, int patchIndex, FileType 
 		{
 			if (buff[i] == 0)
 			{
-				int keyRead = GetPrivateProfileStringA(readString.c_str(), currentKey.c_str(), "", keyBuffer, 256, fileName.c_str());
+				int keyRead = GennyUi::getPrivateProfileString(readString.c_str(), currentKey.c_str(), "", keyBuffer, 256, fileName.c_str());
 				if (keyRead > 0)
 				{
 					if (keyIndex == 0)

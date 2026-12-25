@@ -11,7 +11,7 @@
 #include "UISpinner.h"
 #include "UICheckbox.h"
 #include "UICheckBoxNum.h"
-#include "lib/platform/win32/win32frame.h"
+#include "GennyUi.h"
 
 const int kRadioFMOn = 949304;
 const int kRadioFMOff = 949305;
@@ -228,47 +228,6 @@ UIPESelectedInstrument::UIPESelectedInstrument(UIInstrumentsPanel* vOwner, Genny
 
 UIPESelectedInstrument::~UIPESelectedInstrument(void)
 {
-	if (ContextMenu != nullptr)
-	{
-		// destroy our popup menu and all subitems
-		int count = GetMenuItemCount((HMENU)ContextMenu);
-		while (count > 0) {
-			DeleteMenu((HMENU)ContextMenu, count - 1, MF_BYPOSITION);
-			count--;
-		}
-		DestroyMenu((HMENU)ContextMenu);
-	}
-}
-
-
-
-
-char pingpongEditString[80];
-BOOL CALLBACK TypePingPongProc(HWND hwndDlg,
-	UINT message,
-	WPARAM wParam,
-	LPARAM lParam)
-{
-	switch (message)
-	{
-	case WM_INITDIALOG:
-		SetDlgItemTextA(hwndDlg, IDC_EDIT1, "LLCCRR");
-		return TRUE;
-
-	case WM_COMMAND:
-		switch (LOWORD(wParam))
-		{
-		case IDOK:
-			if (!GetDlgItemTextA(hwndDlg, IDC_EDIT1, pingpongEditString, 80))
-				*pingpongEditString = 0;
-
-			// Fall through. 
-		case IDCANCEL:
-			EndDialog(hwndDlg, wParam);
-			return TRUE;
-		}
-	}
-	return FALSE;
 }
 
 
@@ -387,58 +346,38 @@ void UIPESelectedInstrument::valueChanged (CControl* control)
 	{
 		if (control->getValue() > 0.5f)
 		{
-			VSTBase* b = getVst()->getBase();
+			CFrame* frame = _interface ? _interface->getFrame() : nullptr;
+			if (frame == nullptr)
+				return;
 
-			Win32Frame* winFrame = (Win32Frame*)_interface->getFrame()->getPlatformFrame();
-			CPoint mousePos, globalPos;
-			winFrame->getCurrentMousePosition(mousePos);
-			winFrame->getGlobalPosition(globalPos);
-			mousePos = mousePos + globalPos;
-
-			if (ContextMenu == nullptr)
-				ContextMenu = CreatePopupMenu();
-
-			int count = GetMenuItemCount((HMENU)ContextMenu);
-			while (count > 0) {
-				DeleteMenu((HMENU)ContextMenu, count - 1, MF_BYPOSITION);
-				count--;
-			}
-
-			unsigned int flags = MF_STRING;
+			std::vector<GennyUi::MenuEntry> entries;
 			for (int i = 0; i < GennyExtParam::kNumPingPongSettings; i++)
-			{
-				AppendMenuA((HMENU)ContextMenu, flags, i + 1, GennyExtParam::kDefaultPingPongSettings[i]);
-			}
+				entries.push_back(GennyUi::MenuEntry(i + 1, GennyExtParam::kDefaultPingPongSettings[i]));
 
-			BOOL r = TrackPopupMenu((HMENU)ContextMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, mousePos.x, mousePos.y, 0, winFrame->getPlatformWindow(), NULL);
-			int listIndex = r - 1;
-			std::string setting = "";
-			if (listIndex >= 0)
+			GennyUi::showContextMenu(frame, entries, [this](int r)
 			{
-				if (r == GennyExtParam::kNumPingPongSettings)
+				int listIndex = r - 1;
+				std::string setting = "";
+				if (listIndex >= 0)
 				{
-					LPWSTR str = MAKEINTRESOURCEW(IDD_DIALOG3);
-
-					MEMORY_BASIC_INFORMATION mbi;
-					static int dummyVariable;
-					VirtualQuery(&dummyVariable, &mbi, sizeof(mbi));
-					HMODULE hMod = (HMODULE)mbi.AllocationBase;
-					if (DialogBoxW(hMod, str, winFrame->getPlatformWindow(), (DLGPROC)TypePingPongProc) == IDOK)
+					if (r == GennyExtParam::kNumPingPongSettings)
 					{
-						setting = pingpongEditString;
+						bool ok = false;
+						std::string text = GennyUi::promptText("Ping Pong", "LLCCRR", ok);
+						if (ok)
+							setting = text;
 					}
+					else if (listIndex != 0)
+						setting = GennyExtParam::kDefaultPingPongSettings[listIndex];
+
+					GennyPatch* insPatch = getPatch(getPatch(0)->SelectedInstrument);
+					std::vector<PingPongPan>& pans = insPatch->InstrumentDef.PingPongPanning;
+					pans.clear();
+
+					insPatch->InstrumentDef.parsePanString(setting);
+					_pingpongLabel->setText(insPatch->InstrumentDef.PingPongString.c_str());
 				}
-				else if (listIndex != 0)
-					setting = GennyExtParam::kDefaultPingPongSettings[listIndex];
-
-				GennyPatch* insPatch = getPatch(getPatch(0)->SelectedInstrument);
-				std::vector<PingPongPan>& pans = insPatch->InstrumentDef.PingPongPanning;
-				pans.clear();
-
-				insPatch->InstrumentDef.parsePanString(setting);
-				_pingpongLabel->setText(insPatch->InstrumentDef.PingPongString.c_str());
-			}
-
+			});
 		}
 	}
 	else if (control->getTag() == 9999)

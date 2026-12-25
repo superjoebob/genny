@@ -2,7 +2,6 @@
 #include "Genny2612.h"
 #include "VirtualInstrument.h"
 #include "gmnames.h"
-#include "lib/platform\win32\win32frame.h"
 #include "lib/vstguiinit.h"
 
 //#include "C:\Program Files (x86)\Visual Leak Detector\include\vld.h"
@@ -220,7 +219,7 @@ void VSTBase::resume()
 {
 	_sampleRate = updateSampleRate();
 	sampleRateChanged(_sampleRate);
-	__super::resume();
+	AudioEffectX::resume();
 }
 
 void VSTBase::sampleRateChanged(double newRate)

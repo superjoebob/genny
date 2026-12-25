@@ -24,6 +24,5 @@ public:
 
 private:
 	GennyInterface* _interface;
-	HMENU ContextMenu;
 };
 

@@ -8,47 +8,27 @@
 #include "UIPresetsPanel.h"
 #include "UIImportPanel.h"
 #include "UIMegaMidiPanel.h"
-#include "lib/platform/win32/win32frame.h"
+#include "GennyUi.h"
 
 CMouseEventResult PresetsButton::onMouseDown(CPoint& where, const CButtonState& buttons)
 {
 	if (buttons.isRightButton())
 	{
-		Win32Frame* winFrame = (Win32Frame*)_owner->getOwner()->getFrame()->getPlatformFrame();
-		CPoint mousePos, globalPos;
-		winFrame->getCurrentMousePosition(mousePos);
-		winFrame->getGlobalPosition(globalPos);
-		mousePos = mousePos + globalPos;
+		CFrame* frame = _owner->getOwner()->getFrame();
+		if (frame == nullptr)
+			return CMouseEventResult::kMouseEventHandled;
 
 		std::vector<VSTPatch*> patches = _owner->getVst()->getPatches();
+		std::vector<GennyUi::MenuEntry> entries;
+		entries.reserve(patches.size());
+		for (int i = 0; i < (int)patches.size(); i++)
+			entries.push_back(GennyUi::MenuEntry(i + 1, patches[i]->Name));
 
-		if (ContextMenu == nullptr)
-			ContextMenu = CreatePopupMenu();
-
-		int count = GetMenuItemCount((HMENU)ContextMenu);
-		while (count > 0) {
-			DeleteMenu((HMENU)ContextMenu, count - 1, MF_BYPOSITION);
-			count--;
-		}
-
-		unsigned int flags = MF_STRING;
-		int numSinceBreak = 0;
-		for (int i = 0; i < patches.size(); i++)
+		GennyUi::showContextMenu(frame, entries, [owner = _owner](int r)
 		{
-			if (numSinceBreak > 25)
-			{
-				AppendMenuA((HMENU)ContextMenu, flags | MF_MENUBARBREAK, i + 1, patches[i]->Name.c_str());
-				numSinceBreak = 0;
-			}
-			else
-				AppendMenuA((HMENU)ContextMenu, flags, i + 1, patches[i]->Name.c_str());
-			numSinceBreak++;		
-		}	
-
-		BOOL r = TrackPopupMenu((HMENU)ContextMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, mousePos.x, mousePos.y, 0, winFrame->getPlatformWindow(), NULL);
-		if (r > 0)
-			_owner->setInstrumentPreset(r - 1);
-
+			if (r > 0)
+				owner->setInstrumentPreset(r - 1);
+		});
 		return CMouseEventResult::kMouseEventHandled;
 	}
 
@@ -59,36 +39,25 @@ CMouseEventResult ImportButton::onMouseDown(CPoint& where, const CButtonState& b
 {
 	if (buttons.isRightButton())
 	{
-		Win32Frame* winFrame = (Win32Frame*)_owner->getOwner()->getFrame()->getPlatformFrame();
-		CPoint mousePos, globalPos;
-		winFrame->getCurrentMousePosition(mousePos);
-		winFrame->getGlobalPosition(globalPos);
-		mousePos = mousePos + globalPos;
+		CFrame* frame = _owner->getOwner()->getFrame();
+		if (frame == nullptr)
+			return CMouseEventResult::kMouseEventHandled;
 
-		std::vector<VSTPatch*> patches = _owner->getVst()->getPatches();
-
-		if (ContextMenu == nullptr)
-			ContextMenu = CreatePopupMenu();
-
-		int count = GetMenuItemCount((HMENU)ContextMenu);
-		while (count > 0) {
-			DeleteMenu((HMENU)ContextMenu, count - 1, MF_BYPOSITION);
-			count--;
-		}
-
-		unsigned int flags = MF_STRING;
-		AppendMenuA((HMENU)ContextMenu, flags, 1, "Import Bank");
-		AppendMenuA((HMENU)ContextMenu, flags, 2, "Export Bank");
-		AppendMenuA((HMENU)ContextMenu, flags, 3, "Import Instrument");
-		AppendMenuA((HMENU)ContextMenu, flags, 4, "Export Instrument");
-		AppendMenuA((HMENU)ContextMenu, flags, 5, "Log VGM");
-		AppendMenuA((HMENU)ContextMenu, flags, 6, "Import Tuning");
-		AppendMenuA((HMENU)ContextMenu, flags, 7, "Load State");
-		AppendMenuA((HMENU)ContextMenu, flags, 8, "Save State");
-		BOOL r = TrackPopupMenu((HMENU)ContextMenu, TPM_RETURNCMD | TPM_RIGHTBUTTON, mousePos.x, mousePos.y, 0, winFrame->getPlatformWindow(), NULL);
-		if (r > 0)
-			_owner->_importView->triggerSelection(r - 1);
-
+		std::vector<GennyUi::MenuEntry> entries = {
+			{1, "Import Bank"},
+			{2, "Export Bank"},
+			{3, "Import Instrument"},
+			{4, "Export Instrument"},
+			{5, "Log VGM"},
+			{6, "Import Tuning"},
+			{7, "Load State"},
+			{8, "Save State"}
+		};
+		GennyUi::showContextMenu(frame, entries, [owner = _owner](int r)
+		{
+			if (r > 0)
+				owner->_importView->triggerSelection(r - 1);
+		});
 		return CMouseEventResult::kMouseEventHandled;
 	}
 
@@ -184,16 +153,6 @@ UIPresetsAndInstrumentsPanel::UIPresetsAndInstrumentsPanel(const CRect& size, Ge
 
 UIPresetsAndInstrumentsPanel::~UIPresetsAndInstrumentsPanel(void)
 {
-	if (ContextMenu != nullptr)
-	{
-		// destroy our popup menu and all subitems
-		int count = GetMenuItemCount((HMENU)ContextMenu);
-		while (count > 0) {
-			DeleteMenu((HMENU)ContextMenu, count - 1, MF_BYPOSITION);
-			count--;
-		}
-		DestroyMenu((HMENU)ContextMenu);
-	}
 }
 
 
