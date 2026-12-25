@@ -17,7 +17,6 @@ public:
 	bool controlModifier;
 
 private:
-	HMENU ContextMenu;
 protected:
 	bool _showHints;
 };

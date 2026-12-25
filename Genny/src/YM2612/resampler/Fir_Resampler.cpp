@@ -20,7 +20,7 @@ Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA */
 #include <stdio.h>
 #include <math.h>
 
-#include "resampler\Fir_Resampler.h"
+#include "resampler/Fir_Resampler.h"
 
 static void gen_sinc(double rolloff, int width, double offset, double spacing, double scale, int count, sample_t *out )
 {
@@ -81,6 +81,8 @@ int Resampler::Fir_Resampler_avail()
   sample_t* end_pos = write_pos;
   unsigned long skip = skip_bits >> imp_phase;
   int remain = res - imp_phase;
+  if (step <= 0 && skip_bits == 0)
+    return 0;
   if ( end_pos - in >= WIDTH * STEREO )
   {
     end_pos -= WIDTH * STEREO;

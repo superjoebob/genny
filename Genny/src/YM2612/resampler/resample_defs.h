@@ -54,13 +54,17 @@
 
 #if HAVE_INTTYPES_H
   #include <inttypes.h>
+  #ifndef _GENNY_COMPAT_WINDOWS_H
   typedef char           BOOL;
   typedef int32_t        WORD;
   typedef uint32_t       UWORD;
+  #endif
 #else
+  #ifndef _GENNY_COMPAT_WINDOWS_H
   typedef char           BOOL;
   typedef int            WORD;
   typedef unsigned int   UWORD;
+  #endif
 #endif
 
 #ifdef DEBUG

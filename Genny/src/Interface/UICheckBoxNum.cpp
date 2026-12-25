@@ -27,7 +27,7 @@ CMouseEventResult UICheckBoxNum::onMouseUp(CPoint& where, const CButtonState& bu
 		return kMouseEventHandled;
 	}
 
-	return __super::onMouseUp(where, buttons);
+	return UICheckbox::onMouseUp(where, buttons);
 }
 
 CMouseEventResult UICheckBoxNum::onMouseEntered(CPoint& where, const CButtonState& buttons)
@@ -35,7 +35,7 @@ CMouseEventResult UICheckBoxNum::onMouseEntered(CPoint& where, const CButtonStat
 	if(_algSelector != nullptr)
 		getInterface()->hoverControl(_algSelector);
 
-	return __super::onMouseEntered(where, buttons);
+	return UICheckbox::onMouseEntered(where, buttons);
 }
 
 CMouseEventResult UICheckBoxNum::onMouseExited(CPoint& where, const CButtonState& buttons)
@@ -43,7 +43,7 @@ CMouseEventResult UICheckBoxNum::onMouseExited(CPoint& where, const CButtonState
 	if (_algSelector != nullptr)
 		getInterface()->unhoverControl(_algSelector);
 
-	return __super::onMouseExited(where, buttons);
+	return UICheckbox::onMouseExited(where, buttons);
 }
 
 bool UICheckBoxNum::onWheel(const CPoint& where, const CMouseWheelAxis& axis, const float& distance, const CButtonState& buttons)
@@ -54,7 +54,7 @@ bool UICheckBoxNum::onWheel(const CPoint& where, const CMouseWheelAxis& axis, co
 		return true;
 	}
 
-	return __super::onWheel(where, axis, distance, buttons);
+	return UICheckbox::onWheel(where, axis, distance, buttons);
 }
 
 
@@ -94,5 +94,5 @@ bool UICheckBoxNum::attached (CView* parent)
 void UICheckBoxNum::setVisible(bool visible)
 {
 	_label->setVisible(visible);
-	__super::setVisible(visible);
+	UICheckbox::setVisible(visible);
 }

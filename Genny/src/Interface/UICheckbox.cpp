@@ -4,7 +4,6 @@
 #include "IndexBaron.h"
 #include "GennyVST.h"
 #include "UIContextMenu.h"
-#include "lib/platform/win32/win32frame.h"
 
 UICheckbox::UICheckbox (const CRect& size, IControlListener* listener, int32_t tag, UTF8StringPtr title, GennyInterface* iface, CBitmap* bitmap, int32_t style)
 	:CCheckBox(size, listener, tag, title, bitmap, style),
@@ -13,21 +12,10 @@ UICheckbox::UICheckbox (const CRect& size, IControlListener* listener, int32_t t
 	controlModifier(false)
 {
 	this->setWheelInc(1.0f);
-	ContextMenu = CreatePopupMenu();
-}
+	}
 
 UICheckbox::~UICheckbox()
 {
-	if (ContextMenu != nullptr)
-	{
-		// destroy our popup menu and all subitems
-		int count = GetMenuItemCount(ContextMenu);
-		while (count > 0) {
-			DeleteMenu(ContextMenu, count - 1, MF_BYPOSITION);
-			count--;
-		}
-		DestroyMenu(ContextMenu);
-	}
 }
 
 
@@ -55,7 +43,7 @@ CMouseEventResult UICheckbox::onMouseMoved(CPoint& where, const CButtonState& bu
 	if (buttons.isRightButton())
 		return kMouseEventHandled;
 
-	return __super::onMouseMoved(where, buttons);
+	return CCheckBox::onMouseMoved(where, buttons);
 }
 
 CMouseEventResult UICheckbox::onMouseDown(CPoint& where, const CButtonState& buttons)
@@ -71,7 +59,7 @@ CMouseEventResult UICheckbox::onMouseEntered(CPoint& where, const CButtonState& 
 	if(_showHints)
 		getInterface()->hoverControl(this);
 
-	return __super::onMouseEntered(where, buttons);
+	return CCheckBox::onMouseEntered(where, buttons);
 }
 
 CMouseEventResult UICheckbox::onMouseExited(CPoint& where, const CButtonState& buttons)
@@ -79,10 +67,10 @@ CMouseEventResult UICheckbox::onMouseExited(CPoint& where, const CButtonState& b
 	if (_showHints)
 		getInterface()->unhoverControl(this);
 
-	return __super::onMouseExited(where, buttons);
+	return CCheckBox::onMouseExited(where, buttons);
 }
 
 bool UICheckbox::onWheel(const CPoint& where, const CMouseWheelAxis& axis, const float& distance, const CButtonState& buttons)
 {
-	return __super::onWheel(where, axis, distance, buttons);
+	return CCheckBox::onWheel(where, axis, distance, buttons);
 }

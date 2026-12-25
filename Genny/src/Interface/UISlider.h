@@ -35,6 +35,5 @@ public:
 private:
 	void updateInputStealer(const CPoint& where);
 	GennyInterface* _interface;
-	HMENU ContextMenu;
 };
 

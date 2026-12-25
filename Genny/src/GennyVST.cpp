@@ -11,7 +11,7 @@
 AudioEffect* createEffectInstance (audioMasterCallback audioMaster)
 {
 	GennyVST* p = new GennyVST();
-	return (AudioEffect*)p->initializeBase(audioMaster);
+	return (AudioEffect*)p->initializeBase((void*)audioMaster);
 }
 #else
 extern "C" TFruityPlug* _stdcall CreatePlugInstance(TFruityPlugHost *Host, TPluginTag Tag)
@@ -1824,6 +1824,7 @@ void GennyVST::setMasterVolume(float volume)
 	_core->setMasterVolume(volume);
 }
 
+#if !BUILD_VST
 void GennyVST::saveData(IStream* stream, bool save)
 {
 	unsigned long written = 0;
@@ -1848,6 +1849,11 @@ void GennyVST::saveData(IStream* stream, bool save)
 		setPluginState(data, streamSize, false);
 	}
 }
+#else
+void GennyVST::saveData(IStream* stream, bool save)
+{
+}
+#endif
 
 void GennyVST::startLogging(std::string file)
 {

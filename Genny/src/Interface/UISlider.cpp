@@ -4,7 +4,6 @@
 #include "IndexBaron.h"
 #include "GennyVST.h"
 #include "UIContextMenu.h"
-#include "lib/platform/win32/win32frame.h"
 
 UISlider::UISlider (const CRect& size, IControlListener* listener, int32_t tag, int32_t iMinPos, int32_t iMaxPos, CBitmap* handle, CBitmap* background, GennyInterface* iface, const CPoint& offset, const int32_t style):
 	CSlider(size, listener, tag, iMinPos, iMaxPos, handle, background, offset, style),
@@ -17,18 +16,10 @@ UISlider::UISlider (const CRect& size, IControlListener* listener, int32_t tag, 
 	lineToOffset(CPoint())
 {
 	_interface = iface;
-	ContextMenu = CreatePopupMenu();
-	centerStick = -1.0f;
+		centerStick = -1.0f;
 }
 UISlider::~UISlider()
 {
-	// destroy our popup menu and all subitems
-	int count = GetMenuItemCount(ContextMenu);
-	while (count > 0) {
-		DeleteMenu(ContextMenu, count-1, MF_BYPOSITION);
-		count--;
-	}
-	DestroyMenu(ContextMenu);
 }
 
 void UISlider::svs(const CRect& r)
@@ -73,7 +64,7 @@ CMouseEventResult UISlider::onMouseMoved(CPoint& where, const CButtonState& butt
 	if (buttons.isRightButton())
 		return kMouseEventHandled;
 
-	CMouseEventResult res = __super::onMouseMoved(where, buttons);
+	CMouseEventResult res = CSlider::onMouseMoved(where, buttons);
 	if (buttons.isLeftButton() && centerStick >= 0.0f)
 	{
 		//float val = value;
@@ -102,13 +93,13 @@ CMouseEventResult UISlider::onMouseDown (CPoint& where, const CButtonState& butt
 CMouseEventResult UISlider::onMouseEntered(CPoint& where, const CButtonState& buttons)
 {
 	getInterface()->hoverControl(this);
-	return __super::onMouseEntered(where, buttons);
+	return CSlider::onMouseEntered(where, buttons);
 }
 
 CMouseEventResult UISlider::onMouseExited(CPoint& where, const CButtonState& buttons)
 {
 	getInterface()->unhoverControl(this);
-	return __super::onMouseExited(where, buttons);
+	return CSlider::onMouseExited(where, buttons);
 }
 
 bool UISlider::onWheel(const CPoint& where, const CMouseWheelAxis& axis, const float& distance, const CButtonState& buttons)
@@ -121,7 +112,7 @@ bool UISlider::onWheel(const CPoint& where, const CMouseWheelAxis& axis, const f
 		return res;
 	}
 
-	return __super::onWheel(where, axis, distance, buttons);
+	return CSlider::onWheel(where, axis, distance, buttons);
 }
 
 void UISlider::updateInputStealer(const CPoint& where)

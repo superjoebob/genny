@@ -59,7 +59,7 @@ bool UIAlgorithmSelector::onWheel(const CPoint& where, const CMouseWheelAxis& ax
 		_owner->valueChanged(this);
 	}
 
-	return __super::onWheel(where, axis, distance, buttons);
+	return CControl::onWheel(where, axis, distance, buttons);
 }
 
 

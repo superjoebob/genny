@@ -1,0 +1,7 @@
+/home/near/Documents/Default Project/genny/linux/build/CMakeFiles/genny-resources.dir
+/home/near/Documents/Default Project/genny/linux/build/CMakeFiles/vstgui-linux.dir
+/home/near/Documents/Default Project/genny/linux/build/CMakeFiles/vstsdk.dir
+/home/near/Documents/Default Project/genny/linux/build/CMakeFiles/genny-core.dir
+/home/near/Documents/Default Project/genny/linux/build/CMakeFiles/Genny.dir
+/home/near/Documents/Default Project/genny/linux/build/CMakeFiles/edit_cache.dir
+/home/near/Documents/Default Project/genny/linux/build/CMakeFiles/rebuild_cache.dir

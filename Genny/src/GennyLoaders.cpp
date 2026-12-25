@@ -1,5 +1,10 @@
 #include "GennyLoaders.h"
+#include <stdexcept>
+#ifdef __linux__
+#include "GennyLinuxResources.h"
+#else
 #include <windows.h>
+#endif
 
 unsigned char GennyLoaders::ssgGennyToReg(unsigned char genny)
 {
@@ -45,6 +50,19 @@ unsigned char GennyLoaders::ssgRegToGenny(unsigned char reg)
 
 GennyData GennyLoaders::loadResource(int name, const std::wstring& format)
 {
+#ifdef __linux__
+	GennyData data;
+	char* buf = nullptr;
+	int sz = 0;
+	if (gennyLoadResource(name, &buf, &sz))
+	{
+		data.data = buf;
+		data.size = sz;
+		data.fullSize = sz;
+		data.createdData = true;
+	}
+	return data;
+#else
 	MEMORY_BASIC_INFORMATION mbi; 
 	static int dummyVariable; 
 	VirtualQuery( &dummyVariable, &mbi, sizeof(mbi) ); 
@@ -61,6 +79,7 @@ GennyData GennyLoaders::loadResource(int name, const std::wstring& format)
 	data.data = (char*)LockResource(hMem);
 
 	return data;
+#endif
 }
 
 int dtRevTable[8]={7, 6, 5, 0, 1, 2, 3, 0};
@@ -260,7 +279,7 @@ GennyData GennyLoaders::saveTYI(GennyPatch* patch)
 void GennyLoaders::loadTFI(GennyPatch* patch, GennyData& info)
 {
 	if (patch == nullptr)
-		throw std::exception("Cannot load information into null patch!");
+		throw std::runtime_error("Cannot load information into null patch!");
 
 	char* data = info.data;
 	unsigned char val = 0;
@@ -349,7 +368,7 @@ GennyData GennyLoaders::saveTFI(GennyPatch* patch)
 void GennyLoaders::loadVGI(GennyPatch* patch, GennyData& info)
 {
 	if (patch == nullptr)
-		throw std::exception("Cannot load information into null patch!");
+		throw std::runtime_error("Cannot load information into null patch!");
 
 	char* data = info.data;
 	unsigned char val = 0;
@@ -484,7 +503,7 @@ bool isVersionNumber(int pNumber)
 void GennyLoaders::loadGEN(GennyPatch* patch, GennyData* loadData)
 {
 	if (patch == nullptr)
-		throw std::exception("Cannot load information into null patch!");
+		throw std::runtime_error("Cannot load information into null patch!");
 
 	int version = loadData->readInt();
 	if (!isVersionNumber(version))
@@ -803,12 +822,15 @@ void GennyLoaders::loadDPACK(GennyPatch* patch, GennyData& info, int* streamPos)
 	patch->InstrumentDef.Type = GIType::DAC;
 }
 
-const long gdacVersion1 = 241493957835;
-const long gdacVersion2 = 241493957836;
-const long gdacVersion3 = 241493957837;
+// The original Windows code stores/reads only the low 32 bits of `long`
+// (MSVC long is 32-bit) while GennyData reserves 8 bytes per long value.
+// Truncate these constants so the version check behaves identically on LP64.
+const long gdacVersion1 = (long)(int)(241493957835LL);
+const long gdacVersion2 = (long)(int)(241493957836LL);
+const long gdacVersion3 = (long)(int)(241493957837LL);
 const long gdacCurrentVersion = gdacVersion3;
 
-const long gdacVersionMax = 241493958836;//do not touch
+const long gdacVersionMax = (long)(int)(241493958836LL);//do not touch
 bool isGDACVersion(long val)
 {
 	return val >= gdacVersion1 && val <= gdacVersionMax;

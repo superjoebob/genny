@@ -1,10 +1,10 @@
 #include "WaveData.h"
 #include "GennyLoaders.h"
-#include "resampler\libresample.h"
-#include "resampler\Fir_Resampler.h"
+#include "resampler/libresample.h"
+#include "resampler/Fir_Resampler.h"
 #include <math.h> 
 #include <stdio.h>
-#include "filters\source\include\DspFilters\ChebyshevI.h"
+#include "filters/source/include/DspFilters/ChebyshevI.h"
 
 static const int kFormatHeader1 = 'FFIR';
 static const int kFormatHeader2 = 'EVAW';
@@ -89,6 +89,14 @@ void WaveData::reprocess(int dacSamplerate, unsigned char* presampledData, int p
 
 	if (sampleRate == dacSamplerate)
 		return;
+
+	// Guard against corrupt/empty samples which would make the resampler
+	// loop forever (e.g. zero or negative sample rate).
+	if (dacSamplerate <= 0 || originalSampleRate <= 0 || originalDataSize <= 0)
+	{
+		sampleRate = dacSamplerate;
+		return;
+	}
 
 	if (dacSamplerate == originalSampleRate)
 	{

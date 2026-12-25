@@ -2,7 +2,11 @@
 #ifdef BUILD_VST
 #include "public.sdk/source/vst2.x/audioeffectx.h"
 #include "plugin-bindings/aeffguieditor.h"
+#ifndef __linux__
 #include <objidl.h>
+#else
+struct IStream;
+#endif
 typedef void* VSTEditor;
 namespace VSTGUI { class PluginGUIEditor; }
 

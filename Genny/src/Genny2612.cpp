@@ -475,7 +475,12 @@ void Genny2612::initialize()
 	_processor.initialize(&_chip, &_snChip, sampleRate);
 	_logger.initialize(&_chip, &_snChip);
 
-
+	// Initialize channels to a known state BEFORE any notes can be played.
+	// Previously this was done lazily in update(), which could kill notes
+	// triggered in the same processReplacing call (fullStop calls noteOff).
+	_chip.fullStop();
+	_snChip.fullStop();
+	_initializedChannels = true;
 }
 
 void Genny2612::setSampleRate(double rate)

@@ -371,7 +371,7 @@ void UIPresetsPanel::setVisible(bool visible)
 	_scrollBar->setVisible(visible);
 	_upArrow->setVisible(visible);
 	_downArrow->setVisible(visible);
-	__super::setVisible(visible);
+	CControl::setVisible(visible);
 	if(visible)
 		reconnect();
 }

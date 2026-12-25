@@ -74,7 +74,7 @@ void UIRangeSlider::draw (CDrawContext* pContext)
 
 void UIRangeSlider::setVisible(bool visible)
 {
-	__super::setVisible(visible);
+	CControl::setVisible(visible);
 	_slider->setVisible(visible);
 }
 

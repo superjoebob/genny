@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 
 #include "../libinclude.h"
 #include "GennyInterfaceObject.h"
@@ -108,7 +109,11 @@ public:
 	bool getLogging() {return _logging;}
 	void dragEnd();
 
-	HWND hInstance;
+	void idleOnUiThread();
+
+	void* hInstance;
+	uint64_t _uiTimerId;
+	bool _uiRetained;
 	bool _signalReconnect;
 
 private:

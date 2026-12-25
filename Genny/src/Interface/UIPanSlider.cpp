@@ -181,7 +181,7 @@ void UIPanSlider::setVisible(bool visible)
 	if(_delayLabel != nullptr)
 		_delayLabel->setVisible(visible);
 	_slider->setVisible(visible);
-	__super::setVisible(visible);
+	CControl::setVisible(visible);
 }
 
 void UIPanSlider::reconnect()

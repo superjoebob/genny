@@ -20,7 +20,7 @@ UIImage::~UIImage(void)
 
 void UIImage::setDirty(bool dirty)
 {
-	__super::setDirty(dirty);
+	CView::setDirty(dirty);
 	if(dirty)
 		_doOne = true;
 }
