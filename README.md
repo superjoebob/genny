@@ -69,4 +69,4 @@ The port uses:
 ### Credits
 
 Original project: https://github.com/superjoebob/genny
-Ported to Linux by: near
+Ported to Linux by: near and Neomotron 3.5 Lightning  
